@@ -8,6 +8,14 @@
 
   const getSample = () => (samplePromise = samplePromise || window.claude.use('sample'));
 
+  /** Model untuk satu langkah: review memakai model reviewer (bila dipilih), selain itu model utama. */
+  MCG.resolveModel = function (purpose) {
+    const models = MCG.state.models || MCG.defaultModels();
+    const choice = purpose === 'review' && models.review.provider !== 'same' ? models.review : models.main;
+    const base = MCG.PROVIDERS.find((p) => p.id === choice.provider) || MCG.PROVIDERS[0];
+    return { provider: base.id, auto: Boolean(base.auto), label: base.label + (choice.name ? ' ' + choice.name : '') };
+  };
+
   function record(purpose, text, truncated) {
     const log = (MCG.state.llmLog = MCG.state.llmLog || []);
     log.push({ ts: MCG.now(), purpose, truncated, text });
@@ -16,17 +24,24 @@
 
   /** Panggil Claude; kembalikan { text, truncated } dan catat keluarannya. `tier`: 'default' | 'complex'. */
   MCG.llmRaw = async function (purpose, system, prompt, { tier = 'complex', signal, onText } = {}) {
+    const input = 'INSTRUKSI SISTEM:\n' + system + '\n\n---\nPERMINTAAN:\n' + prompt;
+    const model = MCG.resolveModel(purpose);
+    if (!model.auto) {
+      const answer = await MCG.manualAsk({ purpose, model, input });
+      record(purpose + ' [' + model.label + ']', answer.text, answer.truncated);
+      return answer;
+    }
+    if (!window.claude) throw new Error('Claude otomatis hanya tersedia saat halaman dibuka sebagai artefak di claude.ai. Pilih model lain (salin-tempel) di langkah Kebutuhan.');
     const sample = await getSample();
     if (!sample) throw new Error('Kemampuan "Tanya Claude" tidak tersedia di tampilan ini.');
-    const input = 'INSTRUKSI SISTEM:\n' + system + '\n\n---\nPERMINTAAN:\n' + prompt;
     let result;
     try {
       result = await sample(input, { modelTier: tier, cache: false, signal, onText });
     } catch (e) {
-      if (e && e.text) record(purpose, e.text, true);
+      if (e && e.text) record(purpose + ' [' + model.label + ']', e.text, true);
       throw new Error('[' + purpose + '] ' + (e && e.message ? e.message : 'LLM gagal') + (e && e.code ? ' (' + e.code + ')' : ''));
     }
-    record(purpose, result.text, Boolean(result.truncated));
+    record(purpose + ' [' + model.label + ']', result.text, Boolean(result.truncated));
     return { text: result.text, truncated: Boolean(result.truncated) };
   };
 

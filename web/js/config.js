@@ -19,6 +19,16 @@
     maxIterations: 3,
   });
 
+  /** Penyedia LLM. Hanya Claude yang otomatis (kemampuan `sample`); lainnya lewat salin-tempel karena artefak tidak boleh memanggil host lain. */
+  MCG.PROVIDERS = [
+    { id: 'claude', label: 'Claude', auto: true },
+    { id: 'gpt', label: 'GPT (OpenAI)' },
+    { id: 'gemini', label: 'Gemini (Google)' },
+    { id: 'deepseek', label: 'DeepSeek' },
+    { id: 'other', label: 'Model lain' },
+  ];
+  MCG.defaultModels = () => ({ main: { provider: 'claude', name: '' }, review: { provider: 'same', name: '' } });
+
   MCG.now = () => new Date().toISOString();
   MCG.sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 })();

@@ -6,7 +6,7 @@
 
   const freshState = () => ({
     requirement: '', language: 'Python', gate: MCG.defaultGate(), spec: null, specApproved: false, prompt: '',
-    functionalTests: {}, versions: [], approved: null, llmLog: [], view: 'kebutuhan', selectedVersion: null,
+    functionalTests: {}, versions: [], approved: null, llmLog: [], models: MCG.defaultModels(), view: 'kebutuhan', selectedVersion: null,
   });
 
   MCG.state = freshState();
@@ -20,7 +20,7 @@
   MCG.restore = function (hotData) {
     let saved = hotData && hotData.requirement !== undefined ? hotData : null;
     try { saved = saved || JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null'); } catch (_) { saved = null; }
-    if (saved) MCG.state = Object.assign(freshState(), saved, { gate: Object.assign(MCG.defaultGate(), saved.gate || {}) });
+    if (saved) MCG.state = Object.assign(freshState(), saved, { gate: Object.assign(MCG.defaultGate(), saved.gate || {}), models: Object.assign(MCG.defaultModels(), saved.models || {}) });
   };
 
   MCG.commit = function () {
@@ -153,7 +153,8 @@
       ' | ' + (v.sonar.metrics.maintainability_letter || '?') + ' | ' + MCG.debtMinutes(v) + ' mnt | ' + (v.gate.passed ? 'LOLOS' : 'GAGAL') + ' |');
     const gates = s.versions.filter((v) => v.gate).map((v) => '\n## Gate v' + v.n + ' (' + v.sonar.label + ')\n| Kriteria | Ambang | Hasil | |\n|---|---|---|---|\n' +
       v.gate.checks.map((c) => '| ' + c.name + ' | ' + c.expected + ' | ' + c.actual + ' | ' + (c.passed ? 'OK' : 'GAGAL') + ' |').join('\n')).join('\n');
-    return ['# Laporan MCG', '', '**Status akhir: ' + status + '**' + (selected ? ' (versi terpilih: v' + selected.n + ')' : ''), '', '## Kebutuhan', s.requirement, '',
+    return ['# Laporan MCG', '', '**Status akhir: ' + status + '**' + (selected ? ' (versi terpilih: v' + selected.n + ')' : ''), '',
+      'Model LLM: penulis kode/spec = ' + MCG.resolveModel('codegen').label + '; review = ' + MCG.resolveModel('review').label, '', '## Kebutuhan', s.requirement, '',
       '## Spesifikasi', s.spec ? MCG.specText(s.spec) : '-', '', '## Prompt maintainability-aware', '```text', s.prompt, '```', '', '## Ringkasan versi',
       '| Versi | Tes | Skor AI | Issue | Rating | Tech debt | Gate |', '|---|---|---|---|---|---|---|', ...rows, gates].join('\n') + '\n';
   };

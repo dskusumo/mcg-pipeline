@@ -39,6 +39,22 @@
       h('p', { class: 'hint' }, 'Ambang ini juga dimasukkan ke prompt maintainability-aware. Ubah sebelum membuat prompt.'));
   }
 
+  function modelEditor() {
+    const m = S().models;
+    const options = (withSame) => [...(withSame ? [{ id: 'same', label: 'Sama dengan penulis kode' }] : []), ...MCG.PROVIDERS];
+    const row = (label, key, withSame) => {
+      const select = h('select', { onchange: (e) => { m[key].provider = e.target.value; MCG.commit(); } },
+        ...options(withSame).map((p) => h('option', { value: p.id, selected: p.id === m[key].provider }, p.label + (p.auto || p.id === 'same' ? '' : ' (salin-tempel)'))));
+      const name = h('input', { type: 'text', placeholder: 'nama model (opsional, mis. gpt-5)', 'aria-label': 'Nama model ' + label });
+      name.value = m[key].name || '';
+      name.addEventListener('input', () => { m[key].name = name.value; MCG.persistQuiet(); });
+      return h('div', { class: 'model-row' }, h('span', null, label), select, m[key].provider === 'same' ? null : name);
+    };
+    return h('details', { class: 'gate-editor', open: true }, h('summary', null, 'Model LLM'),
+      row('Penulis kode, spec, tes, refactor', 'main', false), row('Review AI', 'review', true),
+      h('p', { class: 'hint' }, 'Claude berjalan otomatis. GPT, Gemini, DeepSeek, dan model lain dipakai lewat salin-tempel: aplikasi menampilkan prompt, Anda menempelkannya ke chat model itu, lalu menempel kembali jawabannya (artefak tidak boleh memanggil API lain). Disarankan review memakai model berbeda dari penulis kode.'));
+  }
+
   MCG.viewKebutuhan = function () {
     const s = S();
     const input = field(s.requirement, (v) => (s.requirement = v), { rows: 9, placeholder: 'Tuliskan program yang ingin dibuat dalam bahasa natural...', id: 'requirement' });
@@ -50,7 +66,7 @@
     input.addEventListener('input', () => needsText.forEach((b) => { b.disabled = busy() || empty(); }));
     return section('1. Kebutuhan program',
       h('p', { class: 'hint' }, 'Bahasa target: Python. Kode dijalankan dan dites di browser Anda (Pyodide), sehingga hanya pustaka standar yang didukung.'),
-      input, gateEditor(), h('div', { class: 'actions' }, ...needsText, button('Mulai ulang', () => MCG.resetAll())));
+      input, modelEditor(), gateEditor(), h('div', { class: 'actions' }, ...needsText, button('Mulai ulang', () => MCG.resetAll())));
   };
 
   // ---------- 2. Spesifikasi ----------
