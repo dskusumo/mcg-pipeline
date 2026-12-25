@@ -3,9 +3,9 @@ from __future__ import annotations
 
 from . import prompts
 from .config import Gate
-from .llm import LLM
+from .llm import LLM, complete_files
 from .models import Spec
-from .parsing import extract_json, parse_files, plain_listing
+from .parsing import extract_json, plain_listing
 from .workspace import Workspace
 
 
@@ -30,7 +30,7 @@ def build_maintainability_prompt(llm: LLM, spec: Spec, language: str, gate: Gate
 
 
 def generate_initial_code(llm: LLM, ws: Workspace, prompt_text: str) -> int:
-    files, _ = parse_files(llm.complete("codegen", prompts.CODEGEN_SYSTEM, prompt_text))
+    files, _ = complete_files(llm, "codegen", prompts.CODEGEN_SYSTEM, prompt_text)
     number = ws.next_iteration()
     ws.write_code(number, files)
     ws.save_json(f"v{number}/meta.json", {"label": "generate awal", "parent": None})
@@ -41,7 +41,7 @@ def generate_functional_tests(llm: LLM, ws: Workspace, spec: Spec, requirement: 
     """Buat tes dari spec + API publik versi `iteration`, lalu bekukan di `functional_tests/` milik run."""
     prompt = (f"Spesifikasi:\n{spec.to_text()}\n\nDeskripsi asli pengguna:\n{requirement}\n\n"
               f"Kode (hanya untuk mengetahui API publik):\n{plain_listing(ws.read_code(iteration))}")
-    files, _ = parse_files(llm.complete("functional-tests", prompts.TEST_WRITER_SYSTEM, prompt))
+    files, _ = complete_files(llm, "functional-tests", prompts.TEST_WRITER_SYSTEM, prompt)
     for rel, content in files.items():
         ws.write_text(f"functional_tests/{rel.split('functional_tests/')[-1]}", content)
     return sorted(files)

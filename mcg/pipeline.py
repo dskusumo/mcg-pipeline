@@ -8,7 +8,7 @@ from typing import Callable
 from . import codegen, gate as gate_mod, refactor, review as review_mod, sonar, testrun
 from .config import Gate
 from .gate import VersionEvidence
-from .llm import LLM
+from .llm import LLM, describe
 from .models import AIReview, GateResult, SonarReport, Spec, TestResult
 from .workspace import Workspace
 
@@ -62,6 +62,7 @@ class Pipeline:
     def assess(self, number: int, sonar_report: SonarReport | None = None) -> tuple[VersionEvidence, GateResult]:
         """Jalankan tes, review AI, SonarQube (atau pakai laporan impor), lalu evaluasi gate."""
         self.ws.install_functional_tests(number)
+        self._update_state(models=describe(self.llm))
         iteration = self.ws.iteration_dir(number)
         self.log(f"[v{number}] menjalankan tes...")
         tests = testrun.run_tests(self.ws.code_dir(number), iteration)

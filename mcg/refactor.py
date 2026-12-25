@@ -3,9 +3,9 @@ from __future__ import annotations
 
 from . import prompts
 from .config import MAX_FEEDBACK_ITEMS, SEVERITY_RANK
-from .llm import LLM
+from .llm import LLM, complete_files
 from .models import AIReview, Finding, GateResult, SonarReport, TestResult
-from .parsing import parse_files, plain_listing
+from .parsing import plain_listing
 from .workspace import Workspace
 
 
@@ -56,7 +56,7 @@ def refactor_iteration(llm: LLM, ws: Workspace, base: int, feedback: str, origin
     """Buat versi baru dari `base` dengan menerapkan patch hasil LLM; kembalikan nomor versi baru."""
     prompt = (f"Prompt asli pembuat kode (konteks):\n{original_prompt}\n\nKode saat ini:\n"
               f"{plain_listing(ws.read_code(base))}\n\n{feedback}\n\nTerapkan perbaikan sekarang.")
-    files, deletes = parse_files(llm.complete("refactor", prompts.PATCH_SYSTEM, prompt))
+    files, deletes = complete_files(llm, "refactor", prompts.PATCH_SYSTEM, prompt)
     number = ws.next_iteration()
     ws.clone_code(base, number)
     ws.write_code(number, files, deletes)

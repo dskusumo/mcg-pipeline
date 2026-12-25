@@ -31,6 +31,7 @@ def render_report(pipe: Pipeline) -> str:
     status, selected = pipe.status()
     lines = [f"# Laporan MCG: {ws.root.name}", "", f"**Status akhir: {STATUS_LABEL[status]}**"
              + (f" (versi terpilih: v{selected.number})" if selected else ""), "",
+             f"Model LLM: {pipe._state().get('models', 'tidak diketahui')}", "",
              "## Kebutuhan", ws.read_text("requirement.txt").strip(), "",
              "## Spesifikasi", pipe.load_spec().to_text(), "",
              "## Prompt maintainability-aware", "```text", ws.read_text("prompt.txt").strip(), "```", "",
